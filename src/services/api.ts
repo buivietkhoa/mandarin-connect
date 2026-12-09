@@ -27,10 +27,36 @@ async function send<T>(method: 'POST' | 'PATCH', path: string, body: unknown): P
   }
 }
 
+/** Bỏ dấu tiếng Việt và chữ hoa để "kiet" khớp "Kiệt" */
+const normalize = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/**
+ * Hiểu câu tìm kiếm: "hsk6", "HSK 6" → lọc trình độ HSK 6; phần chữ còn lại tìm theo
+ * tên, hình thức học, chủ đề và giới thiệu (không phân biệt dấu). Không tìm trong chứng chỉ vì
+ * gần như giáo viên nào cũng có dòng "HSK 5 – …/300 điểm".
+ */
+function parseSearch(q = '') {
+  let hsk = ''
+  const text = q.replace(/hsk\s*([1-6])\b/gi, (_, level: string) => {
+    hsk = level
+    return ' '
+  })
+  return { hsk, words: normalize(text).split(' ').filter(Boolean) }
+}
+
 export async function getTeachers(params: TeacherQuery = {}, signal?: AbortSignal) {
+  const search = parseSearch(params.q)
+  if (params.hsk && search.hsk && params.hsk !== search.hsk) return { data: [] as TeacherProfile[], total: 0 }
+  const hsk = params.hsk || search.hsk
   const qs = new URLSearchParams()
-  if (params.q) qs.set('q', params.q)
-  if (params.hsk) qs.set('hsk', params.hsk)
+  if (hsk) qs.set('hsk', hsk)
   if (params.mode)
     params.mode
       .split(',')
@@ -48,8 +74,20 @@ export async function getTeachers(params: TeacherQuery = {}, signal?: AbortSigna
   const [field, order] = sorts[params.sort || 'rating'] || sorts.rating
   qs.set('_sort', field)
   qs.set('_order', order)
-  qs.set('_page', params.page || '1')
-  qs.set('_limit', params.limit || '9')
+  const page = Number(params.page) || 1
+  const limit = Number(params.limit) || 9
+  if (search.words.length) {
+    // Có chữ cần tìm: lấy toàn bộ kết quả đã lọc/sắp xếp rồi tìm không dấu và chia trang tại đây
+    const all = await get<TeacherProfile[]>(`/teachers?${qs}`, signal)
+    const found = all.filter((teacher) => {
+      const mode = { online: 'online', offline: 'offline', hybrid: 'ket hop' }[teacher.mode]
+      const haystack = normalize(`${teacher.name} ${mode} ${teacher.topics} ${teacher.bio} ${(teacher.intro ?? []).join(' ')}`)
+      return search.words.every((word) => haystack.includes(word))
+    })
+    return { data: found.slice((page - 1) * limit, page * limit), total: found.length }
+  }
+  qs.set('_page', String(page))
+  qs.set('_limit', String(limit))
   const response = await request(`/teachers?${qs}`, { signal })
   return {
     data: (await response.json()) as TeacherProfile[],
