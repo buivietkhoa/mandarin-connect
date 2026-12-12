@@ -3630,3 +3630,17 @@
 .matched-courses a:hover {
   border-color: #d10b32;
 }
+
+/* Trang Giáo viên: bỏ ô tìm kiếm (đã có ô tìm trên header), ô sắp xếp nằm bên trái */
+.teachers-page .list-controls {
+  display: flex;
+  justify-content: flex-start;
+}
+.teachers-page .list-controls .control-row {
+  width: 280px;
+}
+@media (max-width: 767px) {
+  .teachers-page .list-controls .control-row {
+    width: 100%;
+  }
+}

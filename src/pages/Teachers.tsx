@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  Search,
   Funnel,
   X,
   ChevronLeft,
@@ -153,7 +152,6 @@ export default function Teachers() {
     mode: params.get('mode') || '',
     minRating: params.get('minRating') || '',
   }
-  const [search, setSearch] = useState(q)
   const [result, setResult] = useState<{
     data: TeacherProfile[]
     total: number
@@ -179,18 +177,12 @@ export default function Teachers() {
     () => window.matchMedia('(max-width: 767px)').matches,
   )
   const drawer = useRef<HTMLDialogElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
     const change = () => setMobile(media.matches)
     media.addEventListener('change', change)
     return () => media.removeEventListener('change', change)
   }, [])
-  useEffect(() => {
-    setSearch(q)
-    clearTimeout(timer.current)
-  }, [q])
-  useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
@@ -236,7 +228,6 @@ export default function Teachers() {
     })
   }
   function reset() {
-    clearTimeout(timer.current)
     setParams((previous) => {
       const next = new URLSearchParams(previous)
       Object.keys(emptyFilters).forEach((key) => next.delete(key))
@@ -280,36 +271,6 @@ export default function Teachers() {
         </aside>
         <section className="results-section" aria-label="Kết quả tìm kiếm">
           <div className="list-controls">
-            <div className="list-search">
-              <Search size={20} />
-              <input
-                aria-label="Tìm theo tên hoặc chủ đề"
-                placeholder={mobile ? 'Tên giáo viên hoặc chủ đề…' : 'Tìm theo tên giáo viên hoặc chủ đề học…'}
-                value={search}
-                onChange={(event) => {
-                  const value = event.target.value
-                  setSearch(value)
-                  clearTimeout(timer.current)
-                  timer.current = setTimeout(
-                    () => update('q', value.trim()),
-                    400,
-                  )
-                }}
-              />
-              {search && (
-                <button
-                  className="icon-button"
-                  aria-label="Xóa tìm kiếm"
-                  onClick={() => {
-                    clearTimeout(timer.current)
-                    setSearch('')
-                    update('q', '')
-                  }}
-                >
-                  <X size={17} />
-                </button>
-              )}
-            </div>
             <div className="control-row">
               <button
                 className="filter-toggle"
@@ -369,8 +330,14 @@ export default function Teachers() {
               </span>
             )}
           </div>
-          {activeCount > 0 && (
+          {(activeCount > 0 || q) && (
             <div className="active-filters">
+              {q && (
+                <button onClick={() => update('q', '')}>
+                  Từ khoá: “{q}”
+                  <X size={13} />
+                </button>
+              )}
               {Object.entries(filters)
                 .filter(([, value]) => value)
                 .map(([key, value]) => (
@@ -424,11 +391,7 @@ export default function Teachers() {
               <p>Thử từ khóa khác hoặc mở rộng điều kiện tìm kiếm.</p>
               <button
                 className="primary-link"
-                onClick={() => {
-                  clearTimeout(timer.current)
-                  setSearch('')
-                  setParams({})
-                }}
+                onClick={() => setParams({})}
               >
                 Xóa bộ lọc <RotateCcw size={16} />
               </button>
