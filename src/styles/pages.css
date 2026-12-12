@@ -3597,9 +3597,6 @@
 }
 
 /* Tìm kiếm khoá học */
-.course-search {
-  margin-bottom: 16px;
-}
 .matched-courses {
   display: flex;
   flex-wrap: wrap;
