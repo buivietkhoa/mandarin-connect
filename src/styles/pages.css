@@ -3595,3 +3595,38 @@
 .profile-layout > * {
   min-width: 0;
 }
+
+/* Tìm kiếm khoá học */
+.course-search {
+  margin-bottom: 16px;
+}
+.matched-courses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid #dfe6e2;
+  border-radius: 6px;
+  background: #f8f9fb;
+  font-size: 13px;
+}
+.matched-courses span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #20372e;
+}
+.matched-courses a {
+  padding: 5px 10px;
+  border: 1px solid #f9c6d1;
+  border-radius: 999px;
+  background: white;
+  color: #d10b32;
+  text-decoration: none;
+}
+.matched-courses a:hover {
+  border-color: #d10b32;
+}

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BookOpen } from 'lucide-react'
+import { BookOpen, Search, X } from 'lucide-react'
 import type { Course } from '../types'
-import { getCourses } from '../services/api'
+import { courseMatches, getCourses } from '../services/api'
 import CourseCard from '../components/CourseCard'
 import { EmptyBlock, ErrorBlock, Loading } from '../components/common'
 
@@ -28,6 +28,11 @@ export default function Courses() {
   const level = params.get('level') || ''
   const goal = params.get('goal') || ''
   const sort = SORTS[params.get('sort') || ''] ? params.get('sort')! : 'popular'
+  const q = params.get('q') || ''
+  const [search, setSearch] = useState(q)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => setSearch(q), [q])
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -47,7 +52,7 @@ export default function Courses() {
       return next
     })
   const list = courses
-    .filter((course) => (!level || course.levelGroup === level) && (!goal || course.goal === goal))
+    .filter((course) => (!level || course.levelGroup === level) && (!goal || course.goal === goal) && courseMatches(course, q))
     .sort(SORTS[sort][1])
 
   return (
@@ -56,6 +61,33 @@ export default function Courses() {
         <h1>Khoá học</h1>
         <p>Học theo lộ trình có sẵn, vẫn tự chọn giáo viên phù hợp với bạn</p>
       </header>
+      <div className="list-search course-search">
+        <Search size={20} />
+        <input
+          aria-label="Tìm khoá học"
+          placeholder="Tìm khoá học theo tên, trình độ (vd: HSK 4), mục tiêu…"
+          value={search}
+          onChange={(event) => {
+            const value = event.target.value
+            setSearch(value)
+            clearTimeout(timer.current)
+            timer.current = setTimeout(() => update('q', value.trim()), 300)
+          }}
+        />
+        {search && (
+          <button
+            className="icon-button"
+            aria-label="Xoá từ khoá"
+            onClick={() => {
+              clearTimeout(timer.current)
+              setSearch('')
+              update('q', '')
+            }}
+          >
+            <X size={17} />
+          </button>
+        )}
+      </div>
       <div className="card chip-filters">
         <div>
           <span>Trình độ</span>
@@ -94,7 +126,7 @@ export default function Courses() {
         <Loading />
       ) : list.length === 0 ? (
         <div className="card">
-          <EmptyBlock icon={<BookOpen size={30} />} title="Chưa có khoá học phù hợp" message="Thử bỏ bớt điều kiện lọc hoặc tìm giáo viên để học theo lộ trình riêng.">
+          <EmptyBlock icon={<BookOpen size={30} />} title="Chưa có khoá học phù hợp" message="Thử từ khoá khác, bỏ bớt điều kiện lọc hoặc tìm giáo viên để học theo lộ trình riêng.">
             <button className="outline-button" onClick={() => setParams({})}>
               Xoá bộ lọc
             </button>

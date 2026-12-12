@@ -85,7 +85,8 @@ export default function Header() {
           onSubmit={(event) => {
             event.preventDefault()
             const q = (new FormData(event.currentTarget).get('q') as string).trim()
-            navigate(q ? `/teachers?${new URLSearchParams({ q })}` : '/teachers')
+            const base = pathname.startsWith('/courses') ? '/courses' : '/teachers'
+            navigate(q ? `${base}?${new URLSearchParams({ q })}` : base)
           }}
         >
           <Search size={17} />

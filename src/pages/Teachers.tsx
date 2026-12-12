@@ -9,8 +9,10 @@ import {
   RotateCcw,
   Star,
   Users,
+  BookOpen,
 } from 'lucide-react'
-import { getTeachers } from '../services/api'
+import { courseMatches, getCourses, getTeachers } from '../services/api'
+import type { Course } from '../types'
 import type { TeacherProfile } from '../types/teacher'
 import TeacherResultCard, {
   formatPrice,
@@ -162,6 +164,12 @@ export default function Teachers() {
   const [draft, setDraft] = useState<Filters>(emptyFilters)
   // Tổng số giáo viên (không lọc) cho dòng giới thiệu "24 giáo viên ... đang nhận học viên"
   const [allCount, setAllCount] = useState<number | null>(null)
+  // Ô tìm kiếm trên header là "Tìm giáo viên, khoá học": hiện thêm các khoá học khớp từ khoá.
+  const [courses, setCourses] = useState<Course[]>([])
+  useEffect(() => {
+    if (q && !courses.length) getCourses().then(setCourses).catch(() => {})
+  }, [q, courses.length])
+  const matchedCourses = q ? courses.filter((course) => courseMatches(course, q)) : []
   useEffect(() => {
     getTeachers({ limit: '1' })
       .then((data) => setAllCount(data.total))
@@ -331,6 +339,18 @@ export default function Teachers() {
               </select>
             </div>
           </div>
+          {matchedCourses.length > 0 && (
+            <div className="matched-courses">
+              <span>
+                <BookOpen size={16} /> Khoá học phù hợp ({matchedCourses.length}):
+              </span>
+              {matchedCourses.map((course) => (
+                <Link key={course.id} to={`/courses/${course.id}`}>
+                  {course.title}
+                </Link>
+              ))}
+            </div>
+          )}
           <div className="results-toolbar">
             <p aria-live="polite">
               {loading ? (

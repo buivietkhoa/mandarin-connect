@@ -101,6 +101,23 @@ export const updateTeacher = (id: string, data: Partial<TeacherProfile>) =>
   send<TeacherProfile>('PATCH', `/teachers/${id}`, data)
 
 export const getCourses = (signal?: AbortSignal) => get<Course[]>('/courses?_sort=popularity', signal)
+
+/**
+ * Tìm khoá học theo cùng quy tắc với giáo viên: "hsk 5" khớp khoá có trình độ chứa HSK 5
+ * (vd "HSK 5–6", "HSK 4+"); phần chữ còn lại tìm trong tên, trình độ, mục tiêu, mô tả, lộ trình.
+ */
+export function courseMatches(course: Course, q: string) {
+  const search = parseSearch(q)
+  if (search.hsk) {
+    const [from, to] = (course.level.match(/\d/g) ?? []).map(Number)
+    const max = course.level.includes('+') ? 6 : (to ?? from)
+    if (!(Number(search.hsk) >= from && Number(search.hsk) <= max)) return false
+  }
+  const haystack = normalize(
+    `${course.title} ${course.level} ${course.goal} ${course.badge} ${course.description} ${course.roadmap.map((step) => step.content).join(' ')}`,
+  )
+  return search.words.every((word) => haystack.includes(word))
+}
 export const getCourse = (id: string, signal?: AbortSignal) => get<Course>(`/courses/${id}`, signal)
 
 export const findUserByEmail = async (email: string) =>
