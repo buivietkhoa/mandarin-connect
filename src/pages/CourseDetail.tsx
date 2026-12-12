@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronRight, Coins } from 'lucide-react'
+import { Coins } from 'lucide-react'
 import type { Course } from '../types'
 import type { TeacherProfile } from '../types/teacher'
 import { getCourse, getTeachersByIds } from '../services/api'
@@ -61,9 +61,6 @@ export default function CourseDetail() {
             <p className="profile-price">
               <strong>{formatPrice(course.price)}đ</strong> ≈ {formatCoin(coin)}
             </p>
-            <button className="primary-link" onClick={scrollToTeachers}>
-              <ChevronRight size={17} /> Chọn giáo viên và đặt lịch
-            </button>
           </div>
         </div>
       </section>

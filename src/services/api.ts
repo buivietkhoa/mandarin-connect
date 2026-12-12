@@ -37,6 +37,43 @@ const normalize = (value: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+/** Bỏ các từ chỉ loại tìm kiếm ("khoá học", "giáo viên", "gv") khỏi từ khoá, giữ nguyên dấu phần còn lại. */
+const KIND_WORDS = { course: [['khoa', 'hoc'], ['khoa']], teacher: [['giao', 'vien'], ['gv']] }
+function dropKindWords(q: string, kind: keyof typeof KIND_WORDS) {
+  const tokens = q.trim().split(/\s+/).filter(Boolean)
+  const plain = tokens.map(normalize)
+  const kept: string[] = []
+  let found = false
+  for (let i = 0; i < tokens.length; i++) {
+    const phrase = KIND_WORDS[kind].find((words) => words.every((word, j) => plain[i + j] === word))
+    if (phrase) {
+      found = true
+      i += phrase.length - 1
+    } else kept.push(tokens[i])
+  }
+  return { found, text: kept.join(' ') }
+}
+
+/**
+ * Ô tìm kiếm trên header ("Tìm giáo viên, khoá học") chọn trang kết quả:
+ * có chữ "khoá học" → trang Khoá học; có "giáo viên"/"gv" → trang Giáo viên;
+ * còn lại: chỉ khớp khoá học thì sang Khoá học, ngược lại sang Giáo viên.
+ */
+export async function headerSearchPath(q: string) {
+  const to = (base: string, text: string) => (text ? `${base}?${new URLSearchParams({ q: text })}` : base)
+  const course = dropKindWords(q, 'course')
+  if (course.found) return to('/courses', course.text)
+  const teacher = dropKindWords(q, 'teacher')
+  if (teacher.found) return to('/teachers', teacher.text)
+  try {
+    const [teachers, courses] = await Promise.all([getTeachers({ q, limit: '1' }), getCourses()])
+    if (teachers.total === 0 && courses.some((item) => courseMatches(item, q))) return to('/courses', q)
+  } catch {
+    // Lỗi mạng: vẫn mở trang Giáo viên, trang đó tự hiện thông báo lỗi.
+  }
+  return to('/teachers', q)
+}
+
 /**
  * Hiểu câu tìm kiếm: "hsk6", "HSK 6" → lọc trình độ HSK 6; phần chữ còn lại tìm theo
  * tên, hình thức học, chủ đề và giới thiệu (không phân biệt dấu). Không tìm trong chứng chỉ vì
@@ -52,7 +89,7 @@ function parseSearch(q = '') {
 }
 
 export async function getTeachers(params: TeacherQuery = {}, signal?: AbortSignal) {
-  const search = parseSearch(params.q)
+  const search = parseSearch(dropKindWords(params.q ?? '', 'teacher').text)
   if (params.hsk && search.hsk && params.hsk !== search.hsk) return { data: [] as TeacherProfile[], total: 0 }
   const hsk = params.hsk || search.hsk
   const qs = new URLSearchParams()
@@ -107,7 +144,7 @@ export const getCourses = (signal?: AbortSignal) => get<Course[]>('/courses?_sor
  * (vd "HSK 5–6", "HSK 4+"); phần chữ còn lại tìm trong tên, trình độ, mục tiêu, mô tả, lộ trình.
  */
 export function courseMatches(course: Course, q: string) {
-  const search = parseSearch(q)
+  const search = parseSearch(dropKindWords(q, 'course').text)
   if (search.hsk) {
     const [from, to] = (course.level.match(/\d/g) ?? []).map(Number)
     const max = course.level.includes('+') ? 6 : (to ?? from)

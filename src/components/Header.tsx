@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, ChevronDown, Coins, Menu, Search, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { headerSearchPath } from '../services/api'
 import { formatPrice, initials, shortName } from '../utils/format'
 
 const navItems = [
@@ -82,11 +83,11 @@ export default function Header() {
         <form
           className="header-search"
           role="search"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault()
             const q = (new FormData(event.currentTarget).get('q') as string).trim()
-            const base = pathname.startsWith('/courses') ? '/courses' : '/teachers'
-            navigate(q ? `${base}?${new URLSearchParams({ q })}` : base)
+            if (!q) return navigate(pathname.startsWith('/courses') ? '/courses' : '/teachers')
+            navigate(await headerSearchPath(q))
           }}
         >
           <Search size={17} />
