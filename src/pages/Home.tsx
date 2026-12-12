@@ -1,18 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, ChevronLeft, ChevronRight, CircleCheck, Coins, Search, Star, UserRound, Video } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, CircleCheck, Coins, Star, UserRound, Video } from 'lucide-react'
 import { getCourses, getTeachers } from '../services/api'
 import type { TeacherProfile } from '../types/teacher'
 import type { Course } from '../types'
 import TeacherResultCard, { TeacherSkeleton } from '../components/TeacherResultCard'
 import CourseCard from '../components/CourseCard'
 
-// Số liệu nổi bật trên banner (theo Figma M04)
-const HERO_STATS = [
-  ['24+', 'giáo viên đang dạy'],
-  ['4,7/5', 'điểm đánh giá trung bình'],
-  ['6', 'khoá học theo lộ trình'],
-]
 // Nội dung khối Lợi ích theo Figma (M04 Desktop/Mobile)
 const benefits = [
   {
@@ -93,22 +87,6 @@ export default function Home() {
               Kết nối với giáo viên bản ngữ và giáo viên Việt Nam giàu kinh nghiệm. Tự chọn lịch học, thanh toán bằng ví coin
               <span className="desktop-copy"> và học trực tuyến ngay trên trình duyệt</span>.
             </p>
-            <div className="hero-actions">
-              <Link className="primary-link" to="/teachers">
-                <Search size={18} /> Tìm giáo viên
-              </Link>
-              <Link className="hero-secondary" to="/courses">
-                Xem khoá học
-              </Link>
-            </div>
-            <dl className="hero-stats">
-              {HERO_STATS.map(([value, label]) => (
-                <div key={label}>
-                  <dt>{value}</dt>
-                  <dd>{label}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
           <div className="hero-art">
             <Link to="/teachers/t1" className="hero-card" aria-label="Xem hồ sơ Vương Tuấn Kiệt">
